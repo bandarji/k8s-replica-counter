@@ -151,6 +151,11 @@ Automated certificate rotation remains outside the scope of this initial
 implementation. Instead, `make install` will use OpenSSL tooling to
 generate files necessary for encryption.
 
+Go's TLS 1.3 implementation within `crypto/tls` does not support specifying
+a cipher suite [link][cts]. Go's [offical blog post][obtcs] details the
+decision for their TLS 1.3 implementation to negotiate encryption on a
+[determined list][tdl] rather than leave that configurable by developers.
+
 ### Developer Workflows
 
 #### Contributing
@@ -160,6 +165,9 @@ Refer to `CONTRIBUTING.md` regarding software updates.
 #### Build and Deploy
 
 **`make dependencies`**:
+
+From the challenge documentation, the minimal requirements include Go, make
+and Docker. This make command will verify additional required tools exist.
 
 - Displays the list of required tools for this software's operations.
 - Notifies the user when operations scripts cannot find a needed software
@@ -259,4 +267,8 @@ independently.
 - Server does not validate Kubernetes deployment scale. It issues requests
 and reports effects, based on client calls.
 
+<!-- markdownlint-disable MD013 -->
 [wwwkind]: https://kind.sigs.k8s.io/
+[cts]: https://github.com/golang/go/issues/29349
+[obtcs]: https://go.dev/blog/tls-cipher-suites
+[tdl]: https://cs.opensource.google/go/go/+/9d0819b27ca248f9949e7cf6bf7cb9fe7cf574e8:src/crypto/tls/cipher_suites.go;l=342-355
