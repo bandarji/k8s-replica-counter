@@ -119,7 +119,7 @@ message SetReplicaCountResponse {
 
 Initialization will perform the following steps, at a minimum.
 
-1. Read mTLS credentials from Kubernetes Secret volume. (SJE Vault deploy?)
+1. Read mTLS credentials.
 1. Warm cache with read from Kubernetes informer.
 1. Expose service endpoints and declare pod health status.
 
