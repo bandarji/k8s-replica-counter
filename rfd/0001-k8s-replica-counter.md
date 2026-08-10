@@ -23,7 +23,8 @@ This implementation accomplishes two goals.
   - The code remains idiomatic to the language.
   - The code adheres to a coding style guide.
   - Functions have appropriate unit tests and instruction coverage.
-1. The exercise gives Sean the opportunity to understand expected future work.
+
+2. The exercise gives Sean the opportunity to understand expected future work.
 
 ## Details
 
@@ -62,8 +63,9 @@ These return 200 HTTP responses when healthy.
 
 #### Protocol Buffer Specification
 
-Compressed for space, refer to `*.proto` files under `/internal` for full
-content and comments.
+The protobuf schema below remains compressed for space. The full API
+specification will appear under the `/api` directory of this repository once
+written for use by the client and server programs.
 
 <!-- markdownlint-disable MD013 -->
 ```protobuf
@@ -98,15 +100,12 @@ message GetReplicaCountRequest {
     string name = 2;
 }
 
-message GetReplicaCountRequest {
-    uint32 replicas = 3;
-    uint32 cache_ttl = 4;
+message GetReplicaCountResponse {
+    uint32 replicas_current = 1;
 }
 
 message SetReplicaCountRequest {
-    string namespace = 1;
-    string name = 2;
-    uint32 replicas = 3;
+    Deployment deployment = 1;
 }
 
 message SetReplicaCountResponse {
@@ -205,32 +204,32 @@ version to return from the `/info` HTTP path (useful for monitoring upgrades).
 - Performs unit tests on Go client and server.
 - Reports code coverage for Go client and server instructions.
 
-**`make happy`**
-
-- Builds and deploys server.
-- Validates operations.
-- Integration tests perform the following transactions.
-  - Client makes a `GetDeployments` call to identify the deployed server.
-  - Client makes a `GetReplicaCount` call to retrieve the current count.
-  - Client makes a `SetReplicaCount` call to increase the count by one.
-  - Client makes a `GetReplicaCount` call to retrieve the updated count.
-
-**`make unhappy FAIL=<LIVE|READY|STARTUP>`**
-
-- Builds and deploys server.
-- Reports various server failure scenarios.
-  - `LIVE` will fail `/livez`, causing pod restarts in a loop.
-  - `READY` will fail `/readyz` (500), causing pod restarts in a loop.
-  - `STARTUP` will fail `/startupz` (503), causing pod restarts in a loop.
+In addition to Go unit tests, a markdown file will describe client calls
+useful for validating operations.
 
 ### Reconciliation
 
-A `SetReplicaCount` call will have this server request acts similar to
+A `SetReplicaCount` call will have this server request act similar to
 `kubectl scale deployment <name> --replicas=<value>`, where name matches
 an existing deployed software and value refers to the desired count of
 replicas. The server will not concern itself with task completion, it will
-simply make the request and preserve that desired count in case the server
-or Kubernetes cluster shuts down.
+simply make the request. The client will write the updated replica count to
+the server Helm chart to preserve the replica count for the next cluster build
+or server deployment.
+
+**Note**: `SetReplicaCount` requires `deployments/scale` `update` permission
+to scale deployments within the Kubernetes cluster. Granting this permission
+will come from constructing a `ServiceAccount` with the name of the server and
+namespace, then applying rules to that name within an authorization role. The
+implementation remains TBD, whether distinct YAML files sit alongside other
+configuration for application at cluster build time, or the declaration
+manifest will reside alongside the deployment, for Helm to manage.
+
+Every `GetDeploymentsRequest` client call results in the writing of state
+to a file readable by the server at build time. Upon a healthy server
+deployment, the server will perform its own `SetReplicaCount` calls for
+cluster pods. Any of these calls can fail, this marks an *attempt* to
+preserve state, not a *guarantee*.
 
 A `GetReplicaCount` immediately or shortly after a `SetReplicaCount` request
 will provide data from the cache until TTL expiration or the Kubernetes
